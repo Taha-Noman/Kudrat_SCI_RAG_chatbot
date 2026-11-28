@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kudrat Companion</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
+<body><header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true">✳</span> Kudrat <span class="thin">Companion</span></div><span class="demo">Partner demo</span></div></header>
+<main class="wrap"><div class="heading"><h1>Knowledge companion</h1><p>Everyday support for life with a spinal cord injury in India.</p></div>
+<div class="layout"><section class="panel chat" aria-labelledby="chat-title"><div class="panelhead"><h2 id="chat-title">Conversation</h2><button id="reset" class="plain">New chat</button></div>
+<div id="stream"><div id="welcome"><span class="bigmark" aria-hidden="true">✳</span><h3>How can I help today?</h3>
+<div class="suggestions"><button>Where can I find peer support after a spinal injury?</button><button>Wheelchair ki repair ke liye kisse baat karun?</button><button>Can I apply for a mobility aid from home?</button></div></div>
+<div id="messages" role="log" aria-label="Conversation messages"></div></div>
+<form id="compose"><label for="question">Your question</label><div class="inputrow"><textarea id="question" rows="2" maxlength="1500" required placeholder="Type your question…"></textarea><button id="send" type="submit">Send <span aria-hidden="true">↗</span></button></div></form><p id="status" role="status"></p></section>
+<aside class="panel evidence" aria-labelledby="evidence-title"><div class="panelhead"><h2 id="evidence-title">Behind the answer</h2></div><div id="inspector"><p class="intro">See how the companion uses sources to answer your question.</p>
+<ol class="steps"><li><strong>Understand your question</strong><p>Turn your message into an English search query.</p></li><li><strong>Find relevant passages</strong><p>Retrieve up to 30 passages, rerank them, and select the best five.</p></li><li><strong>Answer with sources</strong><p>Use the original passages and show citations.</p></li></ol></div>
+<div class="library"><strong>Knowledge library</strong><p id="counts">Loading index details…</p><small>Public-source development collection</small></div></aside></div></main></body></html>
