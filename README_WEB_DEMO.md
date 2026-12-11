@@ -1,62 +1,101 @@
 # Run the Kudrat Companion web demo
 
-Ask a question in English or Hindi written in Roman script, then select **Inspect sources** to see the passages behind the answer. The repository includes the search index. You need an internet connection for the first model download.
+The demo answers questions about living with spinal cord injury in India. Users can type in English or in Hindi using Roman script. The browser shows the answer, the English search query, and the source passages used to generate the reply.
 
-Clone or download the repository. Open a terminal in the folder containing `requirements-local.txt`.
+Meta Llama 3 8B Instruct generates answers. Qwen handles routing, query rewriting, embedding, and reranking. The server needs Python 3.12 and one NVIDIA GPU with CUDA, BF16 support, and enough free VRAM for all four checkpoints. Use a 48 GB GPU such as an RTX A6000.
 
-## 1. Install for your laptop
+- **Local Linux GPU.** Run the commands below in a local Bash terminal. Skip the Slurm allocation.
+- **Local Windows GPU.** Use a Linux terminal in WSL 2 with GPU access, then follow the same commands. [Enable CUDA in WSL 2](https://learn.microsoft.com/en-us/windows/ai/directml/gpu-cuda-in-wsl)
+- **Slurm GPU cluster.** Set up the project on shared storage and start the server inside a GPU allocation. The browser can run on your own computer.
 
-**Mac with Apple Silicon (M-series)** — Use Terminal and the arm64 version of Python 3.12. If you need the compiler tools, run `xcode-select --install` and let the installer finish first.
+## 1. Set up the environment
+
+Clone the project using its GitHub URL. Run the remaining commands from the root of that clone. On a cluster, choose a directory shared by the login and compute nodes.
 
 ```bash
+git clone https://github.com/Taha-Noman/Kudrat_SCI_RAG_System.git
+cd Kudrat_SCI_RAG_System
 python3.12 -m venv .venv/runtime
-source .venv/runtime/bin/activate
-CMAKE_ARGS="-DGGML_METAL=ON" python -m pip install -r requirements-local.txt
+.venv/runtime/bin/python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126
+.venv/runtime/bin/python -m pip install -r requirements.txt
 ```
 
-**Windows 10 or 11 (x64)** — Use PowerShell and 64-bit Python 3.12 with the Python launcher. For a source build, install Visual Studio Build Tools with **Desktop development with C++**. The second command makes the environment available in this PowerShell window without changing the script execution policy. [Compiler setup](https://github.com/abetlen/llama-cpp-python#installation)
+The example installs the CUDA 12.6 build. Use a CUDA-enabled PyTorch 2.7.1 build compatible with your GPU and NVIDIA driver. For a GPU that requires CUDA 12.8, replace `cu126` with `cu128`. Skip installation if your environment already has a working CUDA runtime. [PyTorch 2.7.1 builds](https://pytorch.org/get-started/previous-versions/#v271)
 
-```powershell
-py -3.12 -m venv .venv/runtime
-$env:Path = "$PWD\.venv\runtime\Scripts;$env:Path"
-python -m pip install -r requirements-local.txt
+## 2. Set up the models
+
+The clone includes the ready-to-use knowledge index at `data/processed/sci_english_index.npz`. It contains the passage text, source metadata, and vectors used by the demo.
+
+Use staged copies of the four checkpoints if available. To download the weights, request access to Meta Llama 3 8B Instruct and authenticate with the same Hugging Face account. [Llama model page](https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct)
+
+```bash
+.venv/runtime/bin/hf auth login
 ```
 
-**Linux CPU** — Use the Mac commands with Python 3.12 and omit `CMAKE_ARGS="-DGGML_METAL=ON"`.
+With Hugging Face access on the GPU machine, the app downloads and caches the checkpoints on first launch. For an offline GPU node, run these downloads on an internet-connected machine from a project directory on shared storage.
 
-## 2. Download the models once
-
-Run these four commands in the same terminal on Mac, Windows, or Linux. They download the 4-bit generator, its tokenizer, the embedding model, and the reranker into the folders the app reads.
-
-```text
-hf download Qwen/Qwen3-8B-GGUF Qwen3-8B-Q4_K_M.gguf --local-dir data/processed/models
-hf download Qwen/Qwen3-8B --include "tokenizer*" "config.json" "vocab.json" "merges.txt" "*.jinja" --local-dir data/processed/models/Qwen3-8B
-hf download Qwen/Qwen3-Embedding-0.6B --include "*.safetensors" "*.json" "*.txt" "*.jinja" --local-dir data/processed/models/Qwen3-Embedding-0.6B
-hf download Qwen/Qwen3-Reranker-0.6B --include "*.safetensors" "*.json" "*.txt" "*.jinja" --local-dir data/processed/models/Qwen3-Reranker-0.6B
+```bash
+for model in Qwen/Qwen3-8B Qwen/Qwen3-Embedding-0.6B Qwen/Qwen3-Reranker-0.6B meta-llama/Meta-Llama-3-8B-Instruct; do
+  .venv/runtime/bin/hf download "$model" \
+    --local-dir "data/processed/models/${model##*/}" || break
+done
 ```
 
-## 3. Start the demo
+## 3. Start the server on the GPU
 
-Run the command for your platform from the repository folder. This is the only step to repeat on later visits.
+**Slurm only.** From the project directory on the login node, request an interactive GPU shell. Replace `A6000` with a GPU partition available on your cluster.
 
-| Platform | Launch command |
-|---|---|
-| Mac or Linux | `.venv/runtime/bin/python -m kudrat.web --runtime local` |
-| Windows PowerShell | `.\.venv\runtime\Scripts\python.exe -m kudrat.web --runtime local` |
-
-Wait for **Companion ready**, then open **http://127.0.0.1:8765**. Keep the terminal open while chatting. Press **Ctrl+C** to stop.
-
-Local mode uses Apple Silicon acceleration when available and CPU inference on Windows or Linux. It loads one model at a time to reduce memory use. Native Windows operation and performance on an 8 GB M2 Mac still need end-to-end testing.
-
-## Optional NVIDIA GPU or cluster setup
-
-For a BF16-capable NVIDIA GPU with enough VRAM for all three models, create a Python 3.12 environment and install CUDA-enabled PyTorch matching the version in `requirements.txt`. With that environment active, run:
-
-```text
-python -m pip install -r requirements.txt
-python -m kudrat.web
+```bash
+srun -p A6000 --gres=gpu:1 --cpus-per-task=2 --mem=48G -t 01:00:00 --pty bash
 ```
 
-This mode downloads the full checkpoints on first use. For an offline GPU node, first download the full Hugging Face repositories for `Qwen/Qwen3-8B`, `Qwen/Qwen3-Embedding-0.6B`, and `Qwen/Qwen3-Reranker-0.6B` to shared storage. Set `KUDRAT_MODEL_DIR` to the directory containing those three model folders.
+On a local GPU machine or inside the allocated shell, run the following from the repository root. It checks that PyTorch sees a CUDA GPU with BF16 support.
 
-On SLURM, launch inside your GPU allocation. If VS Code is connected to the login node, run `python -m kudrat.slurm_forward --job JOB_ID` in a second login-node terminal and forward port `8765` in **Ports**. [Cluster allocation and forwarding guide](README.md#run-on-the-cluster)
+```bash
+.venv/runtime/bin/python -c 'import torch; assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False), "CUDA GPU with BF16 support required"; print(torch.cuda.get_device_name())'
+```
+
+For automatic Hugging Face downloads, run `unset KUDRAT_MODEL_DIR`. For staged models, set it to the parent of the four checkpoint folders.
+
+```bash
+export KUDRAT_MODEL_DIR="$PWD/data/processed/models"
+```
+
+Start the demo and keep this terminal open.
+
+```bash
+.venv/runtime/bin/python -B -m kudrat.web --port 8765
+```
+
+Wait for `Companion ready at http://127.0.0.1:8765`. The server prints this after loading the index and all four models.
+
+## 4. Open the demo
+
+- **Local GPU.** Open `http://127.0.0.1:8765` in your browser.
+- **VS Code connected directly to the compute node.** In **Ports**, forward port `8765` and open its **Forwarded Address**.
+- **VS Code connected to a SLURM login node.** The server listens on the compute node's loopback interface. Open a second terminal on the **login node**, enter the same repository directory, and run the commands below. Replace `JOB_ID` with the ID of the running demo allocation shown by the first command.
+
+```bash
+squeue --me
+.venv/runtime/bin/python -m kudrat.slurm_forward --job JOB_ID --port 8765
+```
+
+Keep the bridge running. In VS Code's **Ports** panel, forward `8765` on the login node and open the displayed address. This path works through the job allocation when direct SSH to the compute node is unavailable.
+
+### SSH tunnel
+
+If your cluster allows SSH to the compute node through the login node, run `hostname` in the allocated GPU shell to find the compute node. Then run this on your own computer with your cluster username and hostnames.
+
+```bash
+ssh -N -J YOUR_USERNAME@LOGIN_HOST -L 8765:127.0.0.1:8765 YOUR_USERNAME@COMPUTE_NODE
+```
+
+Keep the tunnel open and visit `http://127.0.0.1:8765` in your browser.
+
+## 5. Confirm it works
+
+Ask “Meri wheelchair ka pahiya toot gaya hai. Ise theek karwane ke liye kisse baat karun?” Select **Inspect sources** to see the English query and the passages supplied to the answer model. Use **New chat** to start a separate conversation.
+
+If the browser keeps loading, check for the ready message and verify the job is still running. From a second terminal on the server host, or on the login node with the bridge running, try `curl -fsS http://127.0.0.1:8765/api/info`. A JSON response with passage and source counts confirms the server is reachable from that terminal. If it succeeds, check the host and forwarded address in VS Code.
+
+To finish, press Ctrl+C in the server and bridge terminals. Exit the interactive GPU shell to release the allocation.

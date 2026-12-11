@@ -1,2 +1,0 @@
--r requirements.txt
-llama-cpp-python>=0.3.16,<0.4

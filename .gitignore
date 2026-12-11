@@ -15,14 +15,4 @@ data/raw/
 .cache/
 
 /tests/
-# Evaluation inputs and generated records kept with the local research data
 /evaluation/
-/evaluation/**/*.log
-/evaluation/indiccmix/hi.parquet
-/evaluation/indiccmix/nltk_data/
-/evaluation/indiccmix/sample_1000_seed_42/*.jsonl
-/evaluation/mixtral_qa/dataset.jsonl
-/evaluation/qwen_roman_hindi/dataset.jsonl
-/evaluation/prometheus_judge/responses/
-/evaluation/prometheus_judge/grades/
-/evaluation/prometheus_judge/results.jsonl

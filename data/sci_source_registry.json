@@ -218,5 +218,15 @@
     "domain": "government_schemes",
     "region": "india_national",
     "content_type": "html"
+  },
+  {
+    "doc_id": "national_portal_helpline_en",
+    "url": "https://www.india.gov.in/directory/helpline",
+    "source_org": "National Portal of India",
+    "title": "Helpline Directory — National Portal of India",
+    "language": "en",
+    "domain": "helplines",
+    "region": "india_national",
+    "content_type": "html"
   }
 ]

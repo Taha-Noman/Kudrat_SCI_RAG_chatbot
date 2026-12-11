@@ -13,9 +13,13 @@ function element(tag, text, className) {
 }
 
 function inspect(result) {
-  inspector.replaceChildren(element('div', 'English search query', 'smalltitle'),
-    element('p', result.query),
-    element('p', result.retrieved + ' retrieved · ' + result.evidence.length + ' passed to the answer model'));
+  if (result.route === 'emergency') {
+    inspector.replaceChildren(element('div', 'Emergency contact source', 'smalltitle'));
+  } else {
+    inspector.replaceChildren(element('div', 'English search query', 'smalltitle'),
+      element('p', result.query),
+      element('p', result.retrieved + ' retrieved · ' + result.evidence.length + ' passed to the answer model'));
+  }
   for (const source of result.evidence) {
     const detail = element('details');
     detail.append(element('summary', '[' + source.label + '] ' + source.title + (source.cited ? ' · cited' : '')));
@@ -50,23 +54,29 @@ byId('compose').addEventListener('submit', async event => {
   byId('send').disabled = byId('reset').disabled = true;
   byId('welcome').hidden = true;
   const draft = turn('You', text, 'user');
-  byId('status').textContent = 'Looking through the knowledge library…';
+  byId('status').textContent = 'Preparing a reply…';
   try {
     const response = await fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({question: text, history: history.slice(-3)})});
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Could not complete the request.');
     const reply = turn('Companion', data.answer, 'assistant');
-    const sources = element('button', 'Inspect sources', 'plain');
-    sources.type = 'button';
-    sources.addEventListener('click', () => {
+    if (data.evidence.length) {
+      const sources = element('button', 'Inspect sources', 'plain');
+      sources.type = 'button';
+      sources.addEventListener('click', () => {
+        inspect(data);
+        byId('evidence-title').focus();
+      });
+      reply.append(sources);
       inspect(data);
-      byId('evidence-title').focus();
-    });
-    reply.append(sources);
-    inspect(data);
-    history.push({question: text, answer: data.answer});
-    if (history.length > 3) history.shift();
+    } else {
+      inspector.replaceChildren(element('p', 'This reply did not use the knowledge library.', 'intro'));
+    }
+    if (data.retain_turn === true) {
+      history.push({question: text, answer: data.answer});
+      if (history.length > 3) history.shift();
+    }
     question.value = '';
     byId('status').textContent = '';
   } catch (error) {

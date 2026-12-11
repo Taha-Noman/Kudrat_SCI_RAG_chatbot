@@ -28,7 +28,7 @@ def main():
         if not question:
             continue
         try:
-            answer, references, trace = ask(models, index, question, history)
+            answer, references, trace = ask(models, index, question, history, track_history=True)
         except (ValueError, KeyError, TypeError) as exc:
             print(f'Could not produce a checked response ({exc}). Please rephrase.')
             continue
@@ -41,7 +41,8 @@ def main():
             print(f"[{label}] {source} | {date} | {location} | {ref['url']}")
         if args.inspect:
             print(json.dumps(trace, ensure_ascii=False))
-        history = (history + [dict(question=question, answer=answer)])[-3:]
+        if trace['retain_turn']:
+            history = (history + [dict(question=question, answer=answer)])[-3:]
 
 
 if __name__ == '__main__':
