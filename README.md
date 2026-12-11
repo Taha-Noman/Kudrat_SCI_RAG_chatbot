@@ -1,5 +1,7 @@
 # Kudrat knowledge companion
 
+[Web demo setup and launch guide](README_WEB_DEMO.md)
+
 A retrieval-augmented knowledge companion for English, Roman Hindi, and Hinglish questions about spinal cord injury in India. The public-source corpus is temporary development data.
 
 **Built with Meta Llama 3.**
